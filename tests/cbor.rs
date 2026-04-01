@@ -14,6 +14,23 @@ fn test_self_described_cbor() {
 }
 
 #[test]
+fn test_user_sample_cbor() {
+    const SIGNATURE_TYPE: &str = "cbor_generic";
+    const INPUT_FILE_NAME: &str = "user_sample.bin";
+    // base64 decoded: uQADYTC5AAFiaGljYnllZWhlbGxvZXdvcmxkY2Zvb2NiYXI=
+    let data = vec![
+        0xb9, 0x00, 0x03, 0x61, 0x30, 0xb9, 0x00, 0x01, 0x62, 0x68, 0x69, 0x63, 0x62, 0x79, 0x65, 0x65,
+        0x68, 0x65, 0x6c, 0x6c, 0x6f, 0x65, 0x77, 0x6f, 0x72, 0x6c, 0x64, 0x63, 0x66, 0x6f, 0x6f, 0x63,
+        0x62, 0x61, 0x72,
+    ];
+    std::fs::write(format!("tests/inputs/{}", INPUT_FILE_NAME), data).unwrap();
+
+    let expected_signature_offsets: Vec<usize> = vec![0];
+    let results = common::run_binwalk(SIGNATURE_TYPE, INPUT_FILE_NAME);
+    common::assert_results_ok(results, expected_signature_offsets, vec![]);
+}
+
+#[test]
 fn test_generic_cbor() {
     const SIGNATURE_TYPE: &str = "cbor_generic";
     const INPUT_FILE_NAME: &str = "cbor_generic.bin";

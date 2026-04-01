@@ -21,11 +21,11 @@ pub fn cose_magic() -> Vec<Vec<u8>> {
 /// Generic CBOR magic bytes (mostly for file-start detection)
 pub fn cbor_generic_magic() -> Vec<Vec<u8>> {
     let mut magics = Vec::new();
-    // Common Array starts (Major type 4)
-    for i in 0x80..=0x97 { magics.push(vec![i]); }
+    // All valid Array starts (Major type 4: 0x80..0x9b, 0x9f)
+    for i in 0x80..=0x9b { magics.push(vec![i]); }
     magics.push(vec![0x9f]); // Indefinite array
-    // Common Map starts (Major type 5)
-    for i in 0xa0..=0xb7 { magics.push(vec![i]); }
+    // All valid Map starts (Major type 5: 0xa0..0xbb, 0xbf)
+    for i in 0xa0..=0xbb { magics.push(vec![i]); }
     magics.push(vec![0xbf]); // Indefinite map
     magics
 }
