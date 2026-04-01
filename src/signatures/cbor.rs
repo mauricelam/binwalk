@@ -3,10 +3,31 @@ use crate::signatures::common::{CONFIDENCE_HIGH, SignatureError, SignatureResult
 /// Human readable description
 pub const DESCRIPTION: &str = "CBOR data";
 
-/// CBOR magic bytes
+/// CBOR magic bytes for self-describing CBOR
 pub fn cbor_magic() -> Vec<Vec<u8>> {
     // Self-described CBOR (RFC 8949)
     vec![b"\xd9\xd9\xf7".to_vec()]
+}
+
+/// CBOR magic bytes for COSE messages
+pub fn cose_magic() -> Vec<Vec<u8>> {
+    vec![
+        b"\xd2\x84".to_vec(), // COSE_Sign1 (Tag 18) + 4-item array
+        b"\xd0\x83".to_vec(), // COSE_Encrypt0 (Tag 16) + 3-item array
+        b"\xd1\x84".to_vec(), // COSE_Mac0 (Tag 17) + 4-item array
+    ]
+}
+
+/// Generic CBOR magic bytes (mostly for file-start detection)
+pub fn cbor_generic_magic() -> Vec<Vec<u8>> {
+    let mut magics = Vec::new();
+    // Common Array starts (Major type 4)
+    for i in 0x80..=0x97 { magics.push(vec![i]); }
+    magics.push(vec![0x9f]); // Indefinite array
+    // Common Map starts (Major type 5)
+    for i in 0xa0..=0xb7 { magics.push(vec![i]); }
+    magics.push(vec![0xbf]); // Indefinite map
+    magics
 }
 
 /// Validate a CBOR signature
@@ -22,12 +43,50 @@ pub fn cbor_parser(file_data: &[u8], offset: usize) -> Result<SignatureResult, S
     if let Some(cbor_data) = file_data.get(offset..) {
         if let Ok(cbor_size) = get_cbor_item_size_recursive(cbor_data, 0) {
             result.size = cbor_size;
-            result.description = format!("{}, total size: {} bytes", result.description, result.size);
+            let type_desc = get_cbor_type_description(cbor_data);
+            result.description = format!("{}, total size: {} bytes", type_desc, result.size);
             return Ok(result);
         }
     }
 
     Err(SignatureError)
+}
+
+fn get_cbor_type_description(data: &[u8]) -> String {
+    if data.is_empty() { return DESCRIPTION.to_string(); }
+    let head = data[0];
+    let major = head >> 5;
+    let info = head & 0x1f;
+
+    if major == 6 { // Tag
+         let (_tag_size, tag_val) = match info {
+            0..=23 => (1, info as u64),
+            24 => if data.len() >= 2 { (2, data[1] as u64) } else { (1, 0) },
+            25 => if data.len() >= 3 { (3, u16::from_be_bytes(data[1..3].try_into().unwrap()) as u64) } else { (1, 0) },
+            26 => if data.len() >= 5 { (5, u32::from_be_bytes(data[1..5].try_into().unwrap()) as u64) } else { (1, 0) },
+            27 => if data.len() >= 9 { (9, u64::from_be_bytes(data[1..9].try_into().unwrap())) } else { (1, 0) },
+            _ => (1, 0),
+        };
+
+        match tag_val {
+            55799 => return "Self-described CBOR".to_string(),
+            18 => return "COSE_Sign1 message".to_string(),
+            98 => return "COSE_Sign message".to_string(),
+            16 => return "COSE_Encrypt0 message".to_string(),
+            96 => return "COSE_Encrypt message".to_string(),
+            17 => return "COSE_Mac0 message".to_string(),
+            97 => return "COSE_Mac message".to_string(),
+            _ => return format!("CBOR data (Tag {})", tag_val),
+        }
+    }
+
+    match major {
+        4 => "CBOR array".to_string(),
+        5 => "CBOR map".to_string(),
+        2 => "CBOR byte string".to_string(),
+        3 => "CBOR text string".to_string(),
+        _ => DESCRIPTION.to_string(),
+    }
 }
 
 const MAX_CBOR_RECURSION_DEPTH: usize = 100;
