@@ -40,6 +40,17 @@ pub fn patterns() -> Vec<signatures::common::Signature> {
             #[cfg(target_arch = "wasm32")]
             extractor: None,
         },
+        // CBOR data
+        signatures::common::Signature {
+            name: "cbor".to_string(),
+            short: false,
+            magic_offset: 0,
+            always_display: false,
+            magic: signatures::cbor::cbor_magic(),
+            parser: signatures::cbor::cbor_parser,
+            description: signatures::cbor::DESCRIPTION.to_string(),
+            extractor: None,
+        },
         // xz
         signatures::common::Signature {
             name: "xz".to_string(),
