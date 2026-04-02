@@ -40,6 +40,39 @@ pub fn patterns() -> Vec<signatures::common::Signature> {
             #[cfg(target_arch = "wasm32")]
             extractor: None,
         },
+        // CBOR data
+        signatures::common::Signature {
+            name: "cbor".to_string(),
+            short: false,
+            magic_offset: 0,
+            always_display: false,
+            magic: signatures::cbor::cbor_magic(),
+            parser: signatures::cbor::cbor_parser,
+            description: signatures::cbor::DESCRIPTION.to_string(),
+            extractor: None,
+        },
+        // Generic CBOR data (Array/Map at file start)
+        signatures::common::Signature {
+            name: "cbor_generic".to_string(),
+            short: true,
+            magic_offset: 0,
+            always_display: false,
+            magic: signatures::cbor::cbor_generic_magic(),
+            parser: signatures::cbor::cbor_parser,
+            description: signatures::cbor::DESCRIPTION.to_string(),
+            extractor: None,
+        },
+        // COSE messages
+        signatures::common::Signature {
+            name: "cose".to_string(),
+            short: false,
+            magic_offset: 0,
+            always_display: false,
+            magic: signatures::cbor::cose_magic(),
+            parser: signatures::cbor::cbor_parser,
+            description: "COSE message".to_string(),
+            extractor: None,
+        },
         // xz
         signatures::common::Signature {
             name: "xz".to_string(),

@@ -117,6 +117,7 @@ pub mod bmp;
 pub mod btrfs;
 pub mod bzip2;
 pub mod cab;
+pub mod cbor;
 pub mod cfe;
 pub mod chk;
 pub mod common;
